@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Асинхронные задачи с await</title>
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 800px;
+            padding: 30px;
+            width: 100%;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 25px;
+            color: #333;
+        }
+        
+        .task {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 5px solid #667eea;
+        }
+        
+        .task.active {
+            background: #e8f4ff;
+            border-left-color: #4CAF50;
+        }
+        
+        .task.completed {
+            background: #f0fff0;
+            border-left-color: #4CAF50;
+        }
+        
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        
+        .status {
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 0.9em;
+        }
+        
+        .pending { background: #ffebee; color: #c62828; }
+        .loading { background: #fff3e0; color: #ef6c00; }
+        .completed { background: #e8f5e9; color: #2e7d32; }
+        
+        .progress-bar {
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+        
+        .progress {
+            height: 100%;
+            background: #4CAF50;
+            width: 0;
+            transition: width 0.5s;
+        }
+        
+        .data {
+            display: none;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 25px;
+        }
+        
+        button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        #startBtn {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        #resetBtn {
+            background: #f5f5f5;
+        }
+        
+        .timer {
+            text-align: center;
+            margin: 20px 0;
+            color: #666;
+        }
+        
+        .summary {
+            background: #f0f7ff;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Последовательный запуск асинхронных задач</h1>
+        
+        <div id="tasks">
+            <div class="task" id="task1">
+                <div class="task-header">
+                    <div>Задача 1: Загрузка данных пользователя</div>
+                    <div class="status pending" id="status1">Ожидание</div>
+                </div>
+                <div class="progress-bar"><div class="progress" id="progress1"></div></div>
+                <div class="data" id="data1"></div>
+            </div>
+            
+            <div class="task" id="task2">
+                <div class="task-header">
+                    <div>Задача 2: Загрузка данных о продуктах</div>
+                    <div class="status pending" id="status2">Ожидание</div>
+                </div>
+                <div class="progress-bar"><div class="progress" id="progress2"></div></div>
+                <div class="data" id="data2"></div>
+            </div>
+            
+            <div class="task" id="task3">
+                <div class="task-header">
+                    <div>Задача 3: Загрузка данных о заказах</div>
+                    <div class="status pending" id="status3">Ожидание</div>
+                </div>
+                <div class="progress-bar"><div class="progress" id="progress3"></div></div>
+                <div class="data" id="data3"></div>
+            </div>
+        </div>
+        
+        <div class="timer">Общее время: <span id="timer">0.0</span> сек</div>
+        
+        <div class="summary" id="summary">
+            <h3>Сводная информация:</h3>
+            <div id="summaryData"></div>
+        </div>
+        
+        <div class="controls">
+            <button id="startBtn">Запустить выполнение</button>
+            <button id="resetBtn">Сбросить</button>
+        </div>
+    </div>
+
+    <script>
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const timerElement = document.getElementById('timer');
+        const summaryElement = document.getElementById('summary');
+        const summaryDataElement = document.getElementById('summaryData');
+        
+        function delay(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+        
+        async function updateTask(taskId, data) {
+            const task = document.getElementById(`task${taskId}`);
+            const status = document.getElementById(`status${taskId}`);
+            const progress = document.getElementById(`progress${taskId}`);
+            const dataElement = document.getElementById(`data${taskId}`);
+            
+            task.classList.add('active');
+            status.textContent = 'Загрузка...';
+            status.className = 'status loading';
+            
+            for (let i = 0; i <= 100; i += 20) {
+                progress.style.width = i + '%';
+                await delay(200);
+            }
+            
+            await delay(800);
+            
+            task.classList.remove('active');
+            task.classList.add('completed');
+            status.textContent = 'Завершено';
+            status.className = 'status completed';
+            
+            dataElement.textContent = JSON.stringify(data, null, 2);
+            dataElement.style.display = 'block';
+            
+            return data;
+        }
+        
+        async function runTasks() {
+            startBtn.disabled = true;
+            startBtn.textContent = "Выполняется...";
+            
+            const startTime = Date.now();
+            summaryElement.style.display = 'none';
+            
+            const userData = await updateTask(1, {
+                user_id: 1,
+                name: "Иван Иванов",
+                email: "ivan@example.com"
+            });
+            
+            const productData = await updateTask(2, [
+                { id: 1, name: "Ноутбук", price: 899.99 },
+                { id: 2, name: "Смартфон", price: 499.99 }
+            ]);
+            
+            const orderData = await updateTask(3, [
+                { order_id: 101, date: "2024-01-15", total: 899.99 },
+                { order_id: 102, date: "2024-01-20", total: 499.99 }
+            ]);
+            
+            const totalTime = (Date.now() - startTime) / 1000;
+            timerElement.textContent = totalTime.toFixed(1);
+            
+            summaryDataElement.textContent = 
+                `Пользователь: ${userData.name}\n` +
+                `Продуктов: ${productData.length}\n` +
+                `Заказов: ${orderData.length}\n` +
+                `Время: ${totalTime.toFixed(1)} сек`;
+            
+            summaryElement.style.display = 'block';
+            startBtn.disabled = false;
+            startBtn.textContent = "Запустить выполнение";
+        }
+        
+        function reset() {
+            for (let i = 1; i <= 3; i++) {
+                const task = document.getElementById(`task${i}`);
+                const status = document.getElementById(`status${i}`);
+                const progress = document.getElementById(`progress${i}`);
+                const dataElement = document.getElementById(`data${i}`);
+                
+                task.className = 'task';
+                status.textContent = 'Ожидание';
+                status.className = 'status pending';
+                progress.style.width = '0%';
+                dataElement.style.display = 'none';
+            }
+            
+            timerElement.textContent = '0.0';
+            summaryElement.style.display = 'none';
+            startBtn.disabled = false;
+            startBtn.textContent = "Запустить выполнение";
+        }
+        
+        startBtn.addEventListener('click', runTasks);
+        resetBtn.addEventListener('click', reset);
+    </script>
+</body>
+</html>
